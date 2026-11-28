@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Самогон PRO</string>
+    <style name="Theme.Samogon" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#191414</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <color name="launcher_background">#211918</color>
+</resources>
