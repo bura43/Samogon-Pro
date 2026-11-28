@@ -107,8 +107,9 @@ fun PhotoSection(items: List<String>, model: AppModel, change: (List<String>) ->
     Section("Фотографии")
     items.forEachIndexed { index, encoded ->
         key(encoded, index) {
-            val bitmap by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, encoded) {
-                value = withContext(Dispatchers.Default) {
+            var bitmap by remember(encoded) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+            LaunchedEffect(encoded) {
+                bitmap = withContext(Dispatchers.Default) {
                     runCatching {
                         val bytes = Base64.getDecoder().decode(encoded)
                         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }

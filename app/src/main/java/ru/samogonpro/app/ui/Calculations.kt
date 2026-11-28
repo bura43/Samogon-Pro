@@ -169,14 +169,15 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
     val context = LocalContext.current
     var units by rememberSaveable { mutableStateOf(settings.units) }
     var raw by rememberSaveable {
-        mutableStateOf(ArrayList(calculator.fields.mapIndexed { index, field ->
+        mutableStateOf(calculator.fields.mapIndexed { index, field ->
             val initial = previous?.inputs?.getOrNull(index).orEmpty()
             val scale = unit(field.unit, units, settings.currency).factor
             if (scale == 1.0) initial else decimal(initial)?.let { plain(it * scale) }.orEmpty()
-        }))
+        })
     }
     var projectId by rememberSaveable { mutableStateOf(previous?.projectId.orEmpty()) }
     var editingId by rememberSaveable { mutableStateOf(if (repeat) "" else previous?.id.orEmpty()) }
+    var savedId by rememberSaveable { mutableStateOf(editingId) }
     var formula by rememberSaveable { mutableStateOf(false) }
     val supported = calculator.fields.any { it.unit in listOf("л", "кг", "см") } &&
         calculator.id !in listOf("volume-units", "mass-units")
@@ -199,18 +200,18 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
     }
     if (supported) {
         Choice("Единицы ввода", units, listOf("base", "small"), { if (it == "base") "Литры, килограммы, сантиметры" else "Миллилитры, граммы, миллиметры" }) { pick ->
-            raw = ArrayList(raw.mapIndexed { index, text ->
+            raw = raw.mapIndexed { index, text ->
                 val symbol = calculator.fields[index].unit
                 val oldFactor = unit(symbol, units, settings.currency).factor
                 val newFactor = unit(symbol, pick, settings.currency).factor
                 if (oldFactor == newFactor) text else decimal(text)?.let { plain(it / oldFactor * newFactor) } ?: text
-            })
+            }
             units = pick
         }
     }
     calculator.fields.forEachIndexed { index, field ->
         Entry(field.label, raw[index], {
-            raw = ArrayList(raw).apply { set(index, it.take(32)) }
+            raw = raw.mapIndexed { i, value -> if (i == index) it.take(32) else value }
         }, numeric = true, unit = unit(field.unit, units, settings.currency).symbol, signed = field.min < 0,
             invalid = (result as? Evaluation.Invalid)?.field == index)
     }
@@ -252,7 +253,9 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
                         id = editingId.ifEmpty { newId() }, title = calculator.title, calculatorId = calculator.id, inputs = inputs
                     )
                     editingId = history.id
-                    model.save(history.copy(inputs = inputs, projectId = projectId.takeIf { id -> projects.any { it.id == id } }))
+                    model.save(history.copy(inputs = inputs, projectId = projectId.takeIf { id -> projects.any { it.id == id } })) {
+                        savedId = history.id
+                    }
                     // The stable id also makes a retry update the same record.
                 }) { Text("Сохранить") }
                 OutlinedButton({
@@ -265,8 +268,12 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
             }
         }
     }
+    if (savedId.isNotBlank()) {
+        Muted("Экспорт сохранённого расчёта")
+        ReportButtons(model, "raschet-${calculator.id}", selection = setOf(savedId), json = false)
+    }
     Actions {
-        TextButton({ raw = ArrayList(calculator.fields.map { "" }) }) { Text("Сбросить") }
+        TextButton({ raw = calculator.fields.map { "" } }) { Text("Сбросить") }
         TextButton({ formula = !formula }) { Text(if (formula) "Скрыть формулу" else "Формула и источник") }
     }
     AnimatedVisibility(formula) {

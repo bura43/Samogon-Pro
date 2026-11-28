@@ -39,16 +39,16 @@ fun SamogonApp(model: AppModel = viewModel()) {
     val settings by model.settings.collectAsStateWithLifecycle()
     val records by model.records.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf(Tab.HOME.name) }
-    var stack by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var stack by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val tab = Tab.valueOf(selected)
     val route = stack.lastOrNull()
     val screens = rememberSaveableStateHolder()
-    val go: (String) -> Unit = { path -> stack = ArrayList(stack + path) }
+    val go: (String) -> Unit = { path -> stack = stack + path }
     val back: () -> Unit = {
         route?.takeIf { it == stack.lastOrNull() }?.let { previous ->
             model.discardDraft(previous)
             screens.removeState(previous)
-            stack = ArrayList(stack.dropLast(1))
+            stack = stack.dropLast(1)
         }
     }
     val snackbar = remember { SnackbarHostState() }
