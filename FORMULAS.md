@@ -30,7 +30,7 @@
 |---|---|
 | `sugar-fraction`, `sugar-solution`, `syrup` | Определение массовой доли `w = m сахара / m раствора`; обратные формулы по сохранению массы. При подготовке смеси приложение ограничивает целевую концентрацию 65 %. Растворимость и испарение не моделируются. |
 | `glucose`, `glucose-reverse` | Стехиометрия гидролиза сахарозы до двух гексоз. Отношение масс `2 × 180,156/342,297` для безводной декстрозы и `2 × 198,171/342,297` для моногидрата. [Сахароза](https://pubchem.ncbi.nlm.nih.gov/compound/5988), [D-глюкоза](https://pubchem.ncbi.nlm.nih.gov/compound/5793). |
-| `hydromodule`, `hydromodule-water` | Определение `H = V воды/m сырья` и обратная зависимость. |
+| `hydromodule`, `hydromodule-water`, `hydromodule-mass` | Пропорция 1 : M, где M = V воды (л) / m сырья (кг). Обратные расчёты V = mM и m = V/M. Только для сахара V сусла ≈ V воды + 0,6 × m сахара. |
 | `ingredient-volume` | `V = m/ρ`. Для сыпучих ингредиентов вводят насыпную плотность. |
 | `brix-sg`, `sg-brix` | `SG = ρ раствора/ρ воды`, таблица 20 °C, шаг 5 °Bx, линейная интерполяция между узлами и обратная интерполяция. Применима для сахарозы 0–30 °Bx. [ICUMSA SPS-4](https://www.icumsa.org/methods/icumsa-specification-and-standard-sps-4-1998/), [таблица Emmerich, стр. 114](https://bdih-download.endress.com/files/DLA/4169BB92950A0C4BE10000000A35E018/BA036DEN.pdf). |
 | `ferment-abv`, `attenuation` | Приближения по плотности пивного сусла: `131,25(OG − FG)` и `100(OG − FG)/(OG − 1)`. Пределы интерфейса для SG 0,980–1,150, `OG ≥ 1`, `FG ≤ OG`, для сбраживания `OG > 1`. [Обсуждение зависимости и её ограничений](https://forum.homebrewersassociation.org/t/alternate-abv-calculators/28140). |

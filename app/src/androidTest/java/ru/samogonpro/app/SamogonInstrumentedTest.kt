@@ -40,6 +40,76 @@ import ru.samogonpro.app.domain.*
 class SamogonInstrumentedTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun recipeCollectionFiltersAndSavesAnEditableCopy() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val journal = EntryPointAccessors.fromApplication(context.applicationContext, ReminderDependencies::class.java).journal()
+        val previousIds = journal.snapshot().filterIsInstance<Recipe>().map { it.id }.toSet()
+        try {
+            waitForText("Новая партия")
+            compose.onNode(hasContentDescription("Дневник")).performClick()
+            compose.onNodeWithText("Рецепты").performScrollTo().performClick()
+            compose.onNodeWithText("Наливки").performClick()
+            compose.onNodeWithText("Клюковка").assertDoesNotExist()
+            compose.onNodeWithText("Вишнёвая наливка с корицей").performScrollTo().performClick()
+            compose.onNodeWithText("Источник · РБК Вино").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Скопировать в мои рецепты").performScrollTo().performClick()
+            compose.onNodeWithText("Сохранить рецепт").performScrollTo().performClick()
+            waitForText("Сохранено")
+            val saved = journal.snapshot().filterIsInstance<Recipe>().single { it.id !in previousIds }
+            assertEquals("Вишнёвая наливка с корицей", saved.title)
+            assertEquals(Ingredient("Водка (по массе)", 600.0, "г"), saved.ingredients[1])
+            assertEquals(1, saved.photos.size)
+            assertTrue(saved.notes.contains("https://www.rbc.ru/"))
+            compose.onNode(hasContentDescription("Назад")).performClick()
+            compose.onNodeWithText("Мои рецепты").performScrollTo().performClick()
+            compose.onNodeWithText(saved.title).performScrollTo().assertIsDisplayed()
+        } finally {
+            journal.snapshot().filterIsInstance<Recipe>()
+                .filter { it.id !in previousIds && it.title == "Вишнёвая наливка с корицей" }
+                .forEach { journal.delete(it) }
+        }
+        Unit
+    }
+
+    @Test fun hydromoduleShowsRatioAndCalculatesMassFromPreset() {
+        waitForText("Новая партия")
+        compose.onNode(hasContentDescription("Калькуляторы")).performClick()
+        compose.onNodeWithText("Найти калькулятор").performTextInput("Гидромод")
+        compose.onNodeWithText("Гидромодуль").performScrollTo().performClick()
+        compose.onNodeWithText("Масса сырья").performScrollTo().performTextInput("6")
+        compose.onNodeWithText("Объём воды").performScrollTo().performTextInput("25")
+        compose.onNodeWithText("1 : 4,17").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("28,6 л").assertExists()
+        compose.onNodeWithText("Что рассчитать").performScrollTo().performClick()
+        compose.onNodeWithText("Массу сырья").performClick()
+        compose.onNodeWithText("Объём воды").performScrollTo().performTextInput("25")
+        compose.onNodeWithText("1 : 4").performScrollTo().performClick()
+        compose.onNodeWithText("6,25 кг").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun massAndVolumeConvertersUseTheirDeclaredInputUnits() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settings = EntryPointAccessors.fromApplication(context.applicationContext, ReminderDependencies::class.java).settings()
+        val previous = settings.settings.first().units
+        try {
+            settings.setUnits("small")
+            waitForText("Новая партия")
+            compose.onNode(hasContentDescription("Калькуляторы")).performClick()
+            compose.onNodeWithText("Найти калькулятор").performTextInput("Единицы")
+            for ((title, field, expected) in listOf(
+                Triple("Единицы массы", "Масса", "500 г"),
+                Triple("Единицы объёма", "Объём", "500 мл")
+            )) {
+                compose.onNodeWithText(title).performScrollTo().performClick()
+                compose.onNodeWithText(field).performTextInput("0,5")
+                compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+                compose.onNode(hasContentDescription("Назад")).performClick()
+            }
+        } finally {
+            settings.setUnits(previous)
+        }
+    }
+
     @Test fun calculationAndHistoryViaCompose() {
         waitForText("Новая партия")
         compose.onNode(hasContentDescription("Калькуляторы")).performClick()

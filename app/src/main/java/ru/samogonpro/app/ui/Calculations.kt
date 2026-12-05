@@ -165,9 +165,11 @@ private fun unit(symbol: String, system: String, currency: String): DisplayUnit 
 
 @Composable
 fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Project>, settings: Settings, model: AppModel,
-                   repeat: Boolean = false) = Screen {
+                   repeat: Boolean = false, changeCalculator: (String) -> Unit) = Screen {
     val context = LocalContext.current
-    var units by rememberSaveable { mutableStateOf(settings.units) }
+    val switchable = calculator.fields.map { it.unit }.distinct().filter { unit(it, "small", settings.currency).factor != 1.0 }
+    val supported = switchable.isNotEmpty() && calculator.id !in listOf("volume-units", "mass-units")
+    var units by rememberSaveable { mutableStateOf(if (supported) settings.units else "base") }
     var raw by rememberSaveable {
         mutableStateOf(calculator.fields.mapIndexed { index, field ->
             val initial = previous?.inputs?.getOrNull(index).orEmpty()
@@ -179,8 +181,6 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
     var editingId by rememberSaveable { mutableStateOf(if (repeat) "" else previous?.id.orEmpty()) }
     var savedId by rememberSaveable { mutableStateOf(editingId) }
     var formula by rememberSaveable { mutableStateOf(false) }
-    val supported = calculator.fields.any { it.unit in listOf("л", "кг", "см") } &&
-        calculator.id !in listOf("volume-units", "mass-units")
     val inputs = calculator.fields.mapIndexed { index, field ->
         val scale = unit(field.unit, units, settings.currency).factor
         val text = raw[index]
@@ -190,6 +190,13 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
     val favorite = calculator.id in settings.favorites
 
     Heading(calculator.title, calculator.category.label)
+    val hydroModes = mapOf("hydromodule" to "Пропорцию 1 : M", "hydromodule-water" to "Объём воды", "hydromodule-mass" to "Массу сырья")
+    if (calculator.id in hydroModes) {
+        Choice("Что рассчитать", calculator.id, hydroModes.keys.toList(), { hydroModes.getValue(it) }) {
+            if (it != calculator.id) changeCalculator(it)
+        }
+        Muted("Первое число — 1 кг сырья, второе — литры добавленной воды.")
+    }
     Actions {
         FilterChip(favorite, { model.setting { toggleFavorite(calculator.id) } }, {
             Text(if (favorite) "В избранном" else "В избранное")
@@ -199,7 +206,7 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
         })
     }
     if (supported) {
-        Choice("Единицы ввода", units, listOf("base", "small"), { if (it == "base") "Литры, килограммы, сантиметры" else "Миллилитры, граммы, миллиметры" }) { pick ->
+        Choice("Единицы ввода", units, listOf("base", "small"), { system -> switchable.joinToString(", ") { unit(it, system, settings.currency).symbol } }) { pick ->
             raw = raw.mapIndexed { index, text ->
                 val symbol = calculator.fields[index].unit
                 val oldFactor = unit(symbol, units, settings.currency).factor
@@ -210,6 +217,23 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
         }
     }
     calculator.fields.forEachIndexed { index, field ->
+        if (calculator.id in hydroModes && field.unit == "л/кг") {
+            Muted("Пропорции для сахарной браги")
+            Actions {
+                for (m in 3..5) {
+                    FilterChip(decimal(raw[index]) == m.toDouble(), {
+                        raw = raw.toMutableList().apply { set(index, m.toString()) }
+                    }, { Text("1 : $m") })
+                }
+            }
+            val strengthHint = when (decimal(raw[index])) {
+                3.0 -> "Ориентир для сахара — около 15 % об. Понадобятся дрожжи с подходящей спиртоустойчивостью."
+                4.0 -> "Ориентир для сахара — около 12 % об."
+                5.0 -> "Ориентир для сахара — около 10 % об."
+                else -> null
+            }
+            if (strengthHint != null) Muted("$strengthHint Фактическая крепость зависит от полноты сбраживания.")
+        }
         Entry(field.label, raw[index], {
             raw = raw.mapIndexed { i, value -> if (i == index) it.take(32) else value }
         }, numeric = true, unit = unit(field.unit, units, settings.currency).symbol, signed = field.min < 0,
@@ -217,12 +241,19 @@ fun CalculatorPage(calculator: Calculator, previous: History?, projects: List<Pr
     }
     when (result) {
         Evaluation.Incomplete -> Empty("Заполните поля, чтобы увидеть результат.")
-        is Evaluation.Invalid -> Panel { Text(result.message, color = MaterialTheme.colorScheme.error) }
+        is Evaluation.Invalid -> Panel {
+            val message = result.field?.let { index ->
+                val field = calculator.fields[index]
+                val display = unit(field.unit, units, settings.currency)
+                field.rangeMessage(display.symbol, display.factor)
+            } ?: result.message
+            Text(message, color = MaterialTheme.colorScheme.error)
+        }
         is Evaluation.Success -> {
             fun value(quantity: Quantity): String {
                 val display = unit(quantity.unit, if (supported) units else "base", settings.currency)
                 val digits = if (display.symbol == "SG") settings.precision.coerceAtLeast(3) else settings.precision
-                return "${formatted(quantity.value * display.factor, digits)} ${display.symbol}".trim()
+                return quantity.display(formatted(quantity.value * display.factor, digits), display.symbol)
             }
             Panel(Modifier.testTag("calculation_result")) {
                 result.quantities.firstOrNull()?.let { ResultNumber(value(it), it.label) }
@@ -304,7 +335,8 @@ fun HistoryPage(history: List<History>, projects: List<Project>, model: AppModel
             Text(saved.title, style = MaterialTheme.typography.titleMedium)
             Muted(listOfNotNull(dateLabel(saved.created, true), projects.find { it.id == saved.projectId }?.title).joinToString(" · "))
             result?.quantities?.firstOrNull()?.let {
-                Text("${it.label} — ${formatted(it.value, if (it.unit == "SG") settings.precision.coerceAtLeast(3) else settings.precision)} ${it.unit.replace("вал.", settings.currency)}")
+                val number = formatted(it.value, if (it.unit == "SG") settings.precision.coerceAtLeast(3) else settings.precision)
+                Text("${it.label} — ${it.display(number, it.unit.replace("вал.", settings.currency))}")
             }
             Actions {
                 if (tool != null) {

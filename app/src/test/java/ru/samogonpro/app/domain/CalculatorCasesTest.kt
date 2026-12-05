@@ -44,6 +44,7 @@ class CalculatorCasesTest(private val id: String, private val inputs: String, pr
             case("glucose-reverse", "2", 1.9, 0.00003),
             case("hydromodule", "2 8", 4.0),
             case("hydromodule-water", "2 4", 8.0),
+            case("hydromodule-mass", "25 4", 6.25),
             case("ingredient-volume", "3 1,5", 2.0),
             case("brix-sg", "10", 1.0399719495),
             case("sg-brix", "1.0399719495", 10.0, 0.000001),

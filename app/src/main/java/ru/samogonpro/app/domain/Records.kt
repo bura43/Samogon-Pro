@@ -17,9 +17,9 @@ enum class Status(val label: String) {
 }
 
 @Serializable
-enum class CostKind(val label: String) {
-    SUGAR("Сахар"), YEAST("Дрожжи"), MATERIAL("Сырьё"), WATER("Вода"), ELECTRICITY("Электричество"),
-    GAS("Газ"), SUPPLIES("Расходные материалы"), DEPRECIATION("Амортизация"), OTHER("Прочее")
+enum class CostKind(val label: String, val defaultUnit: String = "") {
+    SUGAR("Сахар", "кг"), YEAST("Дрожжи", "г"), MATERIAL("Сырьё"), WATER("Вода", "м³"), ELECTRICITY("Электричество", "кВт·ч"),
+    GAS("Газ", "м³"), SUPPLIES("Расходные материалы"), DEPRECIATION("Амортизация"), OTHER("Прочее")
 }
 
 @Serializable

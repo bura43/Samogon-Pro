@@ -54,7 +54,7 @@ fun SettingsPage(settings: Settings, model: AppModel, go: (String) -> Unit) = Sc
         "Справочник и безопасность" to "reference").forEach { (title, route) -> ActionRow(title) { go(route) } }
 
     Section("О приложении")
-    ActionRow("Самогон PRO 1.0.0", "Список изменений") { go("changelog") }
+    ActionRow("Самогон PRO 1.0.4", "Список изменений") { go("changelog") }
     ActionRow("Политика конфиденциальности") { go("privacy") }
 }
 
@@ -144,7 +144,15 @@ fun PrivacyPage() = Screen {
 
 @Composable
 fun ChangelogPage() = Screen {
-    Heading("Версия 1.0.0")
+    Heading("Версия 1.0.4")
+    Panel { Muted("Четыре новых настойки в подборке: лимонная, кедровка, медовая перцовка и черносмородиновая.") }
+    Section("Версия 1.0.3")
+    Panel { Muted("Подборка настоек и наливок с фотографиями, ингредиентами и пошаговыми рецептами.") }
+    Section("Версия 1.0.2")
+    Panel { Muted("Гидромодуль в формате 1 : M, расчёт воды и сырья, оценка объёма сахарного сусла.") }
+    Section("Версия 1.0.1")
+    Panel { Muted("Исправлены единицы массы и объёма в калькуляторах, тарифах и расходах.") }
+    Section("Версия 1.0.0")
     Panel {
         Muted("Офлайн-каталог расчётов, история и избранное. Дневник партий, книга рецептов, оборудование, тарифы и статистика.")
         Muted("Резервная копия JSON с проверкой целостности, отчёты CSV и PDF, темы Material 3.")

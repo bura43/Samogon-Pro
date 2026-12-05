@@ -265,11 +265,17 @@ private fun ExpenseEditor(previous: Expense?, tariffs: List<Tariff>, currency: S
                 kind = it.kind.name
             }
         }
-        Choice("Категория", CostKind.valueOf(kind), CostKind.entries, { it.label }) { kind = it.name }
+        Choice("Категория", CostKind.valueOf(kind), CostKind.entries, { it.label }) { item ->
+            if (kind != item.name) {
+                form.changeCostUnit(CostKind.valueOf(kind), item)
+                tariffId = ""
+                kind = item.name
+            }
+        }
         FormField(form, "name", "Наименование")
-        FormField(form, "quantity", "Количество", number = true)
+        FormField(form, "quantity", "Количество", form.text("unit"), number = true)
         FormField(form, "unit", "Единица")
-        FormField(form, "rate", "Цена за единицу", currency, number = true)
+        FormField(form, "rate", "Цена за единицу", form.rateUnit(currency), number = true)
         DateControl("Дата расхода", date, { if (it != null) date = it })
     }
 }

@@ -18,10 +18,18 @@ data class Field(
     val max: Double = 1e9,
     val exclusiveMin: Boolean = false
 ) {
+    fun rangeMessage(symbol: String = unit, factor: Double = 1.0): String {
+        val bound = if (exclusiveMin) "больше" else "от"
+        return "$label — введите число $bound ${plain(min * factor)} до ${plain(max * factor)} $symbol".trim()
+    }
+
     fun accepts(value: Double) = value.isFinite() && value in min..max && (!exclusiveMin || value > min)
 }
 
-data class Quantity(val label: String, val value: Double, val unit: String)
+data class Quantity(val label: String, val value: Double, val unit: String, val ratio: Boolean = false) {
+    fun display(number: String, symbol: String = unit) =
+        if (ratio) "1 : $number" else "$number $symbol".trimEnd()
+}
 
 sealed interface Evaluation {
     data object Incomplete : Evaluation
@@ -50,10 +58,7 @@ data class Calculator(
             } else {
                 val value = decimal(input)
                 if (value == null || !field.accepts(value)) {
-                    val bound = if (field.exclusiveMin) "больше ${plain(field.min)}" else "от ${plain(field.min)}"
-                    return Evaluation.Invalid(
-                        "${field.label} — введите число $bound до ${plain(field.max)} ${field.unit}".trim(), index
-                    )
+                    return Evaluation.Invalid(field.rangeMessage(), index)
                 }
                 values[index] = value
             }

@@ -1,5 +1,6 @@
 package ru.samogonpro.app.ui
 
+import android.util.Base64
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +38,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SamogonApp(model: AppModel = viewModel()) {
+    val resources = LocalContext.current.resources
     val settings by model.settings.collectAsStateWithLifecycle()
     val records by model.records.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf(Tab.HOME.name) }
@@ -101,11 +104,19 @@ fun SamogonApp(model: AppModel = viewModel()) {
                         "calc" -> {
                             val calculator = Catalog.all.find { it.id == id }
                             val previous = history.find { it.id == segments.getOrNull(2) }
-                            if (calculator != null) CalculatorPage(calculator, previous, projects, settings, model, segments.getOrNull(3) == "repeat")
+                            if (calculator != null) CalculatorPage(calculator, previous, projects, settings, model, segments.getOrNull(3) == "repeat") { next ->
+                                route?.let { screens.removeState(it) }
+                                stack = stack.dropLast(1) + "calc/$next"
+                            }
                             else Screen { Empty("Калькулятор недоступен.") }
                         }
                         "history" -> HistoryPage(history, projects, model, settings, go)
                         "recipes" -> RecipesPage(recipes, model, go)
+                        "recipe-collection" -> {
+                            val item = recipeCollection.find { it.id == id }
+                            if (item != null) CollectionRecipePage(item, go)
+                            else Screen { Empty("Рецепт недоступен.") }
+                        }
                         "calendar" -> CalendarPage(projects, go)
                         "equipment" -> EquipmentPage(equipment, go)
                         "tariffs" -> TariffsPage(tariffs, settings, go)
@@ -120,7 +131,15 @@ fun SamogonApp(model: AppModel = viewModel()) {
                         }
                         "recipe" -> {
                             val original = record as? Recipe
-                            val draft = model.draft(checkNotNull(route)) { original ?: Recipe(title = "") }
+                            val template = if (id == "new") recipeCollection.find { it.id == segments.getOrNull(2) } else null
+                            val draft = model.draft(checkNotNull(route)) {
+                                original ?: template?.let {
+                                    val photo = resources.openRawResource(it.image).use { input ->
+                                        Base64.encodeToString(input.readBytes(), Base64.NO_WRAP)
+                                    }
+                                    it.editableCopy(photo)
+                                } ?: Recipe(title = "")
+                            }
                             RecipePage(draft, original != null, model, go, back)
                         }
                         "gear" -> {
@@ -156,7 +175,7 @@ private fun routeTitle(route: String?): String? = when (route?.substringBefore('
     "search" -> "Поиск"
     "calc" -> "Калькулятор"
     "history" -> "История"
-    "recipes", "recipe" -> "Книга рецептов"
+    "recipes", "recipe", "recipe-collection" -> "Книга рецептов"
     "calendar" -> "Календарь"
     "equipment", "gear" -> "Оборудование"
     "tariffs", "tariff" -> "Тарифы и цены"

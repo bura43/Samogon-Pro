@@ -224,7 +224,10 @@ class Files @Inject constructor(@ApplicationContext context: Context) {
                 calculator?.fields?.zip(record.inputs)?.forEach { (field, value) -> add(Detail(field.label, value, field.unit)) }
                 if (calculator == null) text("Входные значения", record.inputs.joinToString(" · "))
                 val result = calculator?.evaluate(record.inputs) as? Evaluation.Success
-                result?.quantities?.forEach { number(it.label, it.value, it.unit.replace("вал.", currency)) }
+                result?.quantities?.forEach {
+                    if (it.ratio) text(it.label, it.display(plain(it.value).replace('.', ',')))
+                    else number(it.label, it.value, it.unit.replace("вал.", currency))
+                }
                 record.projectId?.let { text("Код проекта", it) }
             }
         }

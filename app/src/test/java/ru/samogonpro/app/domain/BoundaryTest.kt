@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BoundaryTest {
+    @Test fun hydromoduleAndSugarVolume() {
+        val result = calculate("hydromodule", "6", "25")
+        assertEquals(25.0 / 6, result[0], 1e-9)
+        assertEquals(28.6, result[1], 1e-9)
+        for (m in 3..5) {
+            val water = calculate("hydromodule-water", "6", m.toString())
+            assertEquals(6.0 * m, water[0], 1e-9)
+            val mass = calculate("hydromodule-mass", water[0].toString(), m.toString())
+            assertEquals(6.0, mass[0], 1e-9)
+            assertEquals(water[0] + 3.6, mass[1], 1e-9)
+            assertEquals(mass[1], water[1], 1e-9)
+        }
+    }
+
     @Test fun everyCalculatorHasNumericalReference() {
         val referenceIds = CalculatorCasesTest.cases().map { it[0] }
         assertEquals(referenceIds.size, referenceIds.distinct().size)

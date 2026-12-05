@@ -25,18 +25,12 @@ fun TariffEditor(initial: Tariff, existing: Boolean, settings: Settings, model: 
     var error by rememberSaveable { mutableStateOf("") }
     Heading(if (existing) initial.title else "Новый тариф")
     Choice("Категория", CostKind.valueOf(selected), CostKind.entries, { it.label }) { item ->
+        form.changeCostUnit(CostKind.valueOf(selected), item)
         selected = item.name
-        if (form.text("unit").isEmpty()) form.fields["unit"] = when (item) {
-            CostKind.ELECTRICITY -> "кВт·ч"
-            CostKind.WATER, CostKind.GAS -> "м³"
-            CostKind.SUGAR -> "кг"
-            CostKind.YEAST -> "г"
-            else -> ""
-        }
     }
     FormField(form, "title", "Наименование")
     FormField(form, "unit", "Единица")
-    FormField(form, "rate", "Цена за единицу", settings.currency, number = true)
+    FormField(form, "rate", "Цена за единицу", form.rateUnit(settings.currency), number = true)
     if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
     Actions {
         Button({

@@ -185,6 +185,12 @@ fun <T> EditDialog(
     )
 }
 
+internal fun FormValues.changeCostUnit(previous: CostKind, next: CostKind) {
+    if (text("unit").isEmpty() || text("unit") == previous.defaultUnit) fields["unit"] = next.defaultUnit
+}
+
+internal fun FormValues.rateUnit(currency: String) = text("unit").let { if (it.isBlank()) currency else "$currency/$it" }
+
 @Composable
 fun IngredientEditor(previous: Ingredient?, dismiss: () -> Unit, save: (Ingredient) -> Unit, remove: (() -> Unit)?) {
     val form = rememberForm(mapOf("name" to previous?.name.orEmpty(), "amount" to numeric(previous?.quantity), "unit" to previous?.unit.orEmpty()))
@@ -192,7 +198,7 @@ fun IngredientEditor(previous: Ingredient?, dismiss: () -> Unit, save: (Ingredie
         Ingredient(form.required("name", "Название"), checkNotNull(form.number("amount", "Количество", required = true)), form.required("unit", "Единица"))
     }, remove) {
         FormField(form, "name", "Название")
-        FormField(form, "amount", "Количество", number = true)
+        FormField(form, "amount", "Количество", form.text("unit"), number = true)
         FormField(form, "unit", "Единица (кг, г, л и др.)")
     }
 }
